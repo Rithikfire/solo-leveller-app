@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solo Leveller - Ultimate RPG Edition</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #1e1e1e; color: #fff; padding: 20px; }
+  h1 { color: #ffcc00; }
+  .quest, .habit { margin: 8px 0; }
+  .level-up { color: #00ff00; font-weight: bold; animation: blink 1s infinite; }
+  .achievement { color: #ff69b4; }
+  .dungeon { color: #ff4500; font-weight: bold; }
+  .key { color: #00ffff; font-weight: bold; }
+  progress { width: 100%; height: 20px; transition: all 0.5s ease; }
+  @keyframes blink { 50% { opacity: 0; } }
+  button { cursor: pointer; padding: 5px 10px; margin: 3px; }
+  span.timer { margin-left: 10px; color: #00ff00; }
+</style>
+</head>
+<body>
+<h1>Solo Leveller - Ultimate RPG Edition</h1>
+
+<h2>Start / Reset</h2>
+<button id="startBtn">Start / Reset Progress</button>
+
+<h2>Daily Quests</h2>
+<ul id="quests">
+  <li class="quest">
+    <input type="checkbox" id="q1"> Swim 20 minutes
+    <button id="startQ1">Start Timer</button>
+    <span id="timerQ1" class="timer">00:00</span>
+  </li>
+  <li class="quest">
+    <input type="checkbox" id="q2"> Read 10 pages
+  </li>
+  <li class="quest">
+    <input type="checkbox" id="q3"> Exercise 15 minutes
+    <button id="startQ3">Start Timer</button>
+    <span id="timerQ3" class="timer">00:00</span>
+  </li>
+</ul>
+
+<h2>Habits</h2>
+<ul id="habits">
+  <li class="habit">
+    <input type="checkbox" id="h2"> Meditation 10 min
+    <button id="startH2">Start Timer</button>
+    <span id="timerH2" class="timer">00:00</span>
+  </li>
+  <li class="habit"><input type="checkbox" id="h1"> Drink water</li>
+</ul>
+
+<h2>Dungeons</h2>
+<ul id="dungeons">
+  <li class="dungeon"><button id="d1">Forest Boss Quest (2 keys)</button></li>
+  <li class="dungeon"><button id="d2">Mountain Boss Quest (3 keys)</button></li>
+</ul>
+<p>Keys: <span id="keys">0</span></p>
+
+<h2>Stats</h2>
+<p>XP: <span id="xp">0</span> | Level: <span id="level">1</span> | Streak: <span id="streak">0</span></p>
+<progress id="xpBar" value="0" max="100"></progress>
+
+<h2>Achievements & Titles</h2>
+<ul id="achievements"></ul>
+
+<script src="app.js"></script>
+</body>
+</html>
+// ===== Load saved data =====
+let xp = parseInt(localStorage.getItem('xp')) || 0;
+let level = parseInt(localStorage.getItem('level')) || 1;
+let streak = parseInt(localStorage.getItem('streak')) || 0;
+let keys = parseInt(localStorage.getItem('keys')) || 0;
+let lastDate = localStorage.getItem('lastDate') || '';
+
+const xpBar = document.getElementById('xpBar');
+const xpDisplay = document.getElementById('xp');
+const levelDisplay = document.getElementById('level');
+const streakDisplay = document.getElementById('streak');
+const achievementsList = document.getElementById('achievements');
+const keysDisplay = document.getElementById('keys');
+
+// ===== Update stats display =====
+function updateStats() {
+  xpDisplay.textContent = xp;
+  levelDisplay.textContent = level;
+  streakDisplay.textContent = streak;
+  xpBar.value = xp % 100;
+  keysDisplay.textContent = keys;
+}
+
+// ===== Check daily streak =====
+let today = new Date().toDateString();
+if(today !== lastDate){
+  streak++;
+  localStorage.setItem('streak', streak);
+  localStorage.setItem('lastDate', today);
+}
+
+// ===== Level up function =====
+function checkLevelUp() {
+  let newLevel = Math.floor(xp/100) + 1;
+  if(newLevel > level){
+    level = newLevel;
+    localStorage.setItem('level', level);
+    alert('🎉 Level Up! You reached Level ' + level);
+    keys += 1; // reward key
+    localStorage.setItem('keys', keys);
+    if(level % 2 === 0){ // achievement for multiples of 2
+      let ach = document.createElement('li');
+      ach.textContent = 'Reached Level ' + level + '!';
+      ach.classList.add('achievement');
+      achievementsList.appendChild(ach);
+    }
+  }
+}
+
+// ===== Start/Reset Button =====
+document.getElementById('startBtn').addEventListener('click', () => {
+  if(confirm('Do you want to start/reset your progress?')) {
+    xp = 0; level = 1; streak = 0; keys = 0;
+    lastDate = new Date().toDateString();
+    localStorage.setItem('xp', xp);
+    localStorage.setItem('level', level);
+    localStorage.setItem('streak', streak);
+    localStorage.setItem('keys', keys);
+    localStorage.setItem('lastDate', lastDate);
+    achievementsList.innerHTML = '';
+    document.querySelectorAll('input[type="checkbox"]').forEach(box => box.checked = false);
+    document.querySelectorAll('.timer').forEach(span => span.textContent = "00:00");
+    updateStats();
+    alert('🎮 Progress has been reset. Ready to start!');
+  }
+});
+
+// ===== Quest & Habit Completion =====
+document.querySelectorAll('input[type="checkbox"]').forEach(box => {
+  box.addEventListener('change', () => {
+    if(box.checked){
+      xp += 10;
+      keys += 1;
+      localStorage.setItem('xp', xp);
+      localStorage.setItem('keys', keys);
+      updateStats();
+      checkLevelUp();
+    }
+  });
+});
+
+// ===== Dungeon Quests =====
+document.getElementById('d1').addEventListener('click', () => {
+  if(keys >= 2){
+    keys -= 2;
+    localStorage.setItem('keys', keys);
+    alert('🌲 Forest Boss defeated! +50 XP');
+    xp += 50;
+    localStorage.setItem('xp', xp);
+    updateStats();
+    checkLevelUp();
+  } else alert('❌ Not enough keys!');
+});
+
+document.getElementById('d2').addEventListener('click', () => {
+  if(keys >= 3){
+    keys -= 3;
+    localStorage.setItem('keys', keys);
+    alert('🏔️ Mountain Boss defeated! +80 XP');
+    xp += 80;
+    localStorage.setItem('xp', xp);
+    updateStats();
+    checkLevelUp();
+  } else alert('❌ Not enough keys!');
+});
+
+// ===== Timer Function =====
+function startTimer(duration, display, onComplete){
+  let timer = duration, minutes, seconds;
+  const interval = setInterval(() => {
+    minutes = Math.floor(timer/60);
+    seconds = timer % 60;
+    display.textContent = 
+      (minutes < 10 ? "0"+minutes : minutes) + ":" + 
+      (seconds < 10 ? "0"+seconds : seconds);
+    if(--timer < 0){
+      clearInterval(interval);
+      display.textContent = "Done!";
+      if(onComplete) onComplete();
+    }
+  }, 1000);
+}
+
+// ===== Timed Quests =====
+// Swim 20 min
+document.getElementById('startQ1').addEventListener('click', () => {
+  startTimer(1200, document.getElementById('timerQ1'), () => {
+    document.getElementById('q1').checked = true;
+    xp += 10; keys += 1;
+    localStorage.setItem('xp', xp);
+    localStorage.setItem('keys', keys);
+    updateStats();
+    checkLevelUp();
+    alert("✅ Swim quest complete!");
+  });
+});
+
+// Exercise 15 min
+document.getElementById('startQ3').addEventListener('click', () => {
+  startTimer(900, document.getElementById('timerQ3'), () => {
+    document.getElementById('q3').checked = true;
+    xp += 10; keys += 1;
+    localStorage.setItem('xp', xp);
+    localStorage.setItem('keys', keys);
+    updateStats();
+    checkLevelUp();
+    alert("✅ Exercise quest complete!");
+  });
+});
+
+// Meditation 10 min
+document.getElementById('startH2').addEventListener('click', () => {
+  startTimer(600, document.getElementById('timerH2'), () => {
+    document.getElementById('h2').checked = true;
+    xp += 10; keys += 1;
+    localStorage.setItem('xp', xp);
+    localStorage.setItem('keys', keys);
+    updateStats();
+    checkLevelUp();
+    alert("✅ Meditation complete!");
+  });
+});
+
+// ===== Initialize =====
+updateStats();
